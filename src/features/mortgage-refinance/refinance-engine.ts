@@ -2,12 +2,15 @@ export type RepaymentMethod = 'equal-payment' | 'equal-principal';
 
 export interface RefinanceInput {
   loanBalance: number; // 원
-  remainingYears: number;
+  currentStartDate: string; // 기존 대출 받은 날 (YYYY-MM-DD)
+  currentTotalMonths: number; // 기존 대출 총 만기 (개월, 예: 360)
   currentRate: number; // %
+  currentRepaymentMethod: RepaymentMethod;
+  newTotalMonths: number; // 갈아탈 대출 만기 (개월, 예: 360)
   newRate: number; // %
+  newRepaymentMethod: RepaymentMethod;
   prepaymentFeeRate: number; // %
   extraCost: number; // 원 (인지세 등)
-  repaymentMethod: RepaymentMethod;
 }
 
 export interface RefinanceChartPoint {
@@ -19,6 +22,7 @@ export interface RefinanceChartPoint {
 }
 
 export interface RefinanceResult {
+  remainingMonths: number;
   currentFirstMonthPayment: number;
   newFirstMonthPayment: number;
   firstMonthSavings: number;
@@ -26,6 +30,17 @@ export interface RefinanceResult {
   breakEvenMonths: number | null;
   totalNetSavings: number;
   chartData: RefinanceChartPoint[];
+}
+
+export function getRemainingMonths(
+  startDateStr: string,
+  totalMonths: number,
+  today: Date = new Date()
+): number {
+  const [y, m] = startDateStr.split('-').map(Number);
+  if (!y || !m) return Math.max(1, totalMonths);
+  const elapsed = (today.getFullYear() - y) * 12 + (today.getMonth() + 1 - m);
+  return Math.max(1, totalMonths - Math.max(0, elapsed));
 }
 
 function simulateLoanSchedule(
@@ -75,25 +90,28 @@ function simulateLoanSchedule(
 }
 
 export function calculateRefinance(input: RefinanceInput): RefinanceResult {
-  const months = Math.max(1, Math.round(input.remainingYears * 12));
+  const remainingMonths = getRemainingMonths(input.currentStartDate, input.currentTotalMonths);
+  const newMonths = Math.max(1, Math.round(input.newTotalMonths));
+
   const before = simulateLoanSchedule(
     input.loanBalance,
     input.currentRate,
-    months,
-    input.repaymentMethod
+    remainingMonths,
+    input.currentRepaymentMethod
   );
   const after = simulateLoanSchedule(
     input.loanBalance,
     input.newRate,
-    months,
-    input.repaymentMethod
+    newMonths,
+    input.newRepaymentMethod
   );
 
   const prepaymentFee = Math.round(input.loanBalance * (input.prepaymentFeeRate / 100));
   const initialSwitchCost = prepaymentFee + input.extraCost;
 
+  const compareMonths = Math.min(remainingMonths, newMonths);
   let breakEvenMonths: number | null = null;
-  for (let m = 1; m <= months; m++) {
+  for (let m = 1; m <= compareMonths; m++) {
     const netSavingsAtM =
       before.cumulativeInterest[m] - after.cumulativeInterest[m] - initialSwitchCost;
     if (netSavingsAtM >= 0) {
@@ -103,10 +121,12 @@ export function calculateRefinance(input: RefinanceInput): RefinanceResult {
   }
 
   const totalNetSavings =
-    before.cumulativeInterest[months] - after.cumulativeInterest[months] - initialSwitchCost;
+    before.cumulativeInterest[remainingMonths] -
+    after.cumulativeInterest[newMonths] -
+    initialSwitchCost;
 
   const chartData: RefinanceChartPoint[] = [];
-  const maxChartMonths = Math.min(months, 60);
+  const maxChartMonths = Math.min(compareMonths, 60);
   const step = Math.max(1, Math.floor(maxChartMonths / 10));
 
   for (let m = 0; m <= maxChartMonths; m += step) {
@@ -122,6 +142,7 @@ export function calculateRefinance(input: RefinanceInput): RefinanceResult {
   }
 
   return {
+    remainingMonths,
     currentFirstMonthPayment: before.firstMonthPayment,
     newFirstMonthPayment: after.firstMonthPayment,
     firstMonthSavings: before.firstMonthPayment - after.firstMonthPayment,

@@ -21,12 +21,15 @@ import {
 
 const DEFAULT_INPUT: RefinanceInput = {
   loanBalance: 400_000_000, // 4억원
-  remainingYears: 25,
+  currentStartDate: '2023-06-01',
+  currentTotalMonths: 360, // 30년
   currentRate: 4.5,
+  currentRepaymentMethod: 'equal-payment',
+  newTotalMonths: 360, // 30년
   newRate: 3.6,
+  newRepaymentMethod: 'equal-payment',
   prepaymentFeeRate: 1.2,
   extraCost: 500_000, // 50만원
-  repaymentMethod: 'equal-payment',
 };
 
 export function MortgageRefinanceCalculator() {
@@ -39,7 +42,7 @@ export function MortgageRefinanceCalculator() {
   };
 
   const updateNumber = (
-    key: 'remainingYears' | 'currentRate' | 'newRate' | 'prepaymentFeeRate',
+    key: 'currentTotalMonths' | 'newTotalMonths' | 'currentRate' | 'newRate' | 'prepaymentFeeRate',
     raw: string
   ) => {
     const numeric = Number(raw.replace(/[^0-9.]/g, ''));
@@ -54,14 +57,14 @@ export function MortgageRefinanceCalculator() {
             주담대 갈아타기 손익분기점 계산기
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            상환 방식과 중도상환수수료를 반영해 대환 전·후 누적이자와 손익분기점을 비교합니다.
+            기존 대출의 남은 기간과 갈아탈 대출의 만기·상환방식을 반영해 손익분기점을 계산합니다.
           </p>
         </div>
         <Badge
           variant="default"
           className="self-start sm:self-auto bg-blue-50 text-blue-700 border-blue-200"
         >
-          {input.repaymentMethod === 'equal-payment' ? '원리금균등상환' : '원금균등상환'}
+          기존 잔여 {result.remainingMonths}개월
         </Badge>
       </div>
 
@@ -69,39 +72,12 @@ export function MortgageRefinanceCalculator() {
         <Card className="lg:col-span-5">
           <CardHeader className="pb-4">
             <CardTitle className="text-base">대출 조건 입력</CardTitle>
-            <CardDescription>금액은 만원 단위로 입력하세요.</CardDescription>
+            <CardDescription>오늘 바로 갈아탄다고 가정하여 계산합니다.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">상환 방식</label>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    { id: 'equal-payment', label: '원리금균등상환' },
-                    { id: 'equal-principal', label: '원금균등상환' },
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() =>
-                      setInput((p) => ({ ...p, repaymentMethod: m.id as RepaymentMethod }))
-                    }
-                    className={`rounded-xl py-2.5 px-3 text-xs font-medium border transition-colors cursor-pointer ${
-                      input.repaymentMethod === m.id
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700">대출 잔액 (만원)</label>
+                <label className="text-xs font-semibold text-slate-700">현재 대출 잔액 (만원)</label>
                 <span className="text-xs font-medium text-blue-600">
                   {formatManWon(input.loanBalance)}
                 </span>
@@ -115,40 +91,106 @@ export function MortgageRefinanceCalculator() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">기존 금리 (%)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={input.currentRate}
-                  onChange={(e) => updateNumber('currentRate', e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base sm:text-sm focus:border-blue-400 focus:outline-none"
-                />
+            {/* 기존 대출 */}
+            <div className="rounded-2xl bg-slate-50 p-3.5 space-y-3">
+              <p className="text-xs font-bold text-slate-700">기존 대출 (Before)</p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-slate-600">대출 받은 날</label>
+                  <input
+                    type="date"
+                    value={input.currentStartDate}
+                    onChange={(e) =>
+                      setInput((p) => ({ ...p, currentStartDate: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs focus:border-blue-400 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-slate-600">만기 (개월)</label>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    value={input.currentTotalMonths}
+                    onChange={(e) => updateNumber('currentTotalMonths', e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs focus:border-blue-400 focus:outline-none"
+                  />
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">새 금리 (%)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={input.newRate}
-                  onChange={(e) => updateNumber('newRate', e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base sm:text-sm focus:border-blue-400 focus:outline-none"
-                />
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-slate-600">기존 금리 (%)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={input.currentRate}
+                    onChange={(e) => updateNumber('currentRate', e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs focus:border-blue-400 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-slate-600">상환 방식</label>
+                  <select
+                    value={input.currentRepaymentMethod}
+                    onChange={(e) =>
+                      setInput((p) => ({
+                        ...p,
+                        currentRepaymentMethod: e.target.value as RepaymentMethod,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs focus:border-blue-400 focus:outline-none"
+                  >
+                    <option value="equal-payment">원리금균등</option>
+                    <option value="equal-principal">원금균등</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* 갈아탈 대출 */}
+            <div className="rounded-2xl bg-blue-50/60 p-3.5 space-y-3 border border-blue-100">
+              <p className="text-xs font-bold text-blue-900">갈아탈 대출 (After)</p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-slate-600">새 만기 (개월)</label>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    value={input.newTotalMonths}
+                    onChange={(e) => updateNumber('newTotalMonths', e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs focus:border-blue-400 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-slate-600">새 금리 (%)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={input.newRate}
+                    onChange={(e) => updateNumber('newRate', e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs focus:border-blue-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-medium text-slate-600">새 상환 방식</label>
+                <select
+                  value={input.newRepaymentMethod}
+                  onChange={(e) =>
+                    setInput((p) => ({
+                      ...p,
+                      newRepaymentMethod: e.target.value as RepaymentMethod,
+                    }))
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs focus:border-blue-400 focus:outline-none"
+                >
+                  <option value="equal-payment">원리금균등상환</option>
+                  <option value="equal-principal">원금균등상환</option>
+                </select>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">남은 기간 (년)</label>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  value={input.remainingYears}
-                  onChange={(e) => updateNumber('remainingYears', e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base sm:text-sm focus:border-blue-400 focus:outline-none"
-                />
-              </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700">중도상환수수료 (%)</label>
                 <input
@@ -156,23 +198,19 @@ export function MortgageRefinanceCalculator() {
                   step="0.1"
                   value={input.prepaymentFeeRate}
                   onChange={(e) => updateNumber('prepaymentFeeRate', e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base sm:text-sm focus:border-blue-400 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none"
                 />
               </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
+              <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700">기타 부대비용 (만원)</label>
-                <span className="text-xs text-slate-500">{formatManWon(input.extraCost)}</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={Math.round(input.extraCost / 10_000)}
+                  onChange={(e) => updateManWon('extraCost', e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none"
+                />
               </div>
-              <input
-                type="number"
-                inputMode="numeric"
-                value={Math.round(input.extraCost / 10_000)}
-                onChange={(e) => updateManWon('extraCost', e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base sm:text-sm focus:border-blue-400 focus:outline-none"
-              />
             </div>
           </CardContent>
         </Card>
@@ -197,9 +235,11 @@ export function MortgageRefinanceCalculator() {
 
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription>첫 달 상환액 절감</CardDescription>
+                <CardDescription>첫 달 상환액 변화</CardDescription>
                 <CardTitle className="text-2xl text-emerald-700">
-                  {formatKRW(result.firstMonthSavings)}
+                  {result.firstMonthSavings >= 0
+                    ? `-${formatKRW(result.firstMonthSavings)}`
+                    : `+${formatKRW(Math.abs(result.firstMonthSavings))}`}
                 </CardTitle>
               </CardHeader>
               <CardContent>
