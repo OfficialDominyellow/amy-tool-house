@@ -288,8 +288,8 @@ export function MortgageRefinanceCalculator() {
                   '원리금 포함 매달 실제로 나가는 월 상환액 비교'}
               </CardDescription>
             </CardHeader>
-            <CardContent className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
+            <CardContent>
+              <ResponsiveContainer width="100%" height={280}>
                 <LineChart data={result.chartData} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} />
