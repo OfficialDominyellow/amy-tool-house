@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
   ReferenceLine,
@@ -12,7 +13,11 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatKRW, formatManWon } from '@/lib/utils';
-import { calculateRefinance, type RefinanceInput } from '../refinance-engine';
+import {
+  calculateRefinance,
+  type RefinanceInput,
+  type RepaymentMethod,
+} from '../refinance-engine';
 
 const DEFAULT_INPUT: RefinanceInput = {
   loanBalance: 400_000_000, // 4억원
@@ -21,6 +26,7 @@ const DEFAULT_INPUT: RefinanceInput = {
   newRate: 3.6,
   prepaymentFeeRate: 1.2,
   extraCost: 500_000, // 50만원
+  repaymentMethod: 'equal-payment',
 };
 
 export function MortgageRefinanceCalculator() {
@@ -48,11 +54,14 @@ export function MortgageRefinanceCalculator() {
             주담대 갈아타기 손익분기점 계산기
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            중도상환수수료와 부대비용을 감안해 몇 개월 뒤부터 대환이 이득인지 계산합니다.
+            상환 방식과 중도상환수수료를 반영해 대환 전·후 누적이자와 손익분기점을 비교합니다.
           </p>
         </div>
-        <Badge variant="default" className="self-start sm:self-auto bg-blue-50 text-blue-700 border-blue-200">
-          원리금균등 기준
+        <Badge
+          variant="default"
+          className="self-start sm:self-auto bg-blue-50 text-blue-700 border-blue-200"
+        >
+          {input.repaymentMethod === 'equal-payment' ? '원리금균등상환' : '원금균등상환'}
         </Badge>
       </div>
 
@@ -63,6 +72,33 @@ export function MortgageRefinanceCalculator() {
             <CardDescription>금액은 만원 단위로 입력하세요.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700">상환 방식</label>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: 'equal-payment', label: '원리금균등상환' },
+                    { id: 'equal-principal', label: '원금균등상환' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() =>
+                      setInput((p) => ({ ...p, repaymentMethod: m.id as RepaymentMethod }))
+                    }
+                    className={`rounded-xl py-2.5 px-3 text-xs font-medium border transition-colors cursor-pointer ${
+                      input.repaymentMethod === m.id
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-slate-700">대출 잔액 (만원)</label>
@@ -161,15 +197,15 @@ export function MortgageRefinanceCalculator() {
 
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription>월 상환액 절감</CardDescription>
+                <CardDescription>첫 달 상환액 절감</CardDescription>
                 <CardTitle className="text-2xl text-emerald-700">
-                  {formatKRW(result.monthlySavings)}
+                  {formatKRW(result.firstMonthSavings)}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-xs text-slate-500">
-                  기존 {formatKRW(result.currentMonthlyPayment)} → 변경{' '}
-                  {formatKRW(result.newMonthlyPayment)}
+                  기존 {formatKRW(result.currentFirstMonthPayment)} → 변경{' '}
+                  {formatKRW(result.newFirstMonthPayment)}
                 </p>
               </CardContent>
             </Card>
@@ -177,27 +213,59 @@ export function MortgageRefinanceCalculator() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">대환 후 누적 순이익 추이 (최대 5년)</CardTitle>
-              <CardDescription>0원 선을 넘는 시점부터 실질적인 이득이 발생합니다.</CardDescription>
+              <CardTitle className="text-base">
+                대환 전(Before) · 후(After) 누적이자 및 순절감액(Diff)
+              </CardTitle>
+              <CardDescription>
+                왼쪽 축: 누적이자(Before/After) · 오른쪽 축: 누적 순절감액(Diff)
+              </CardDescription>
             </CardHeader>
-            <CardContent className="h-64">
+            <CardContent className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={result.chartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                <LineChart data={result.chartData} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                   <YAxis
+                    yAxisId="left"
                     tickFormatter={(v: number) => `${Math.round(v / 10_000)}만`}
                     tick={{ fontSize: 11 }}
                     width={52}
                   />
-                  <ReferenceLine y={0} stroke="#94a3b8" strokeDasharray="3 3" />
-                  <Tooltip formatter={(value) => formatKRW(Number(value ?? 0))} />
+                  <YAxis
+                    yAxisId="right"
+                    orientation="right"
+                    tickFormatter={(v: number) => `${Math.round(v / 10_000)}만`}
+                    tick={{ fontSize: 11 }}
+                    width={52}
+                  />
+                  <ReferenceLine yAxisId="right" y={0} stroke="#94a3b8" strokeDasharray="3 3" />
+                  <Tooltip
+                    formatter={(value, name) => [formatKRW(Number(value ?? 0)), String(name)]}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Line
+                    yAxisId="left"
                     type="monotone"
-                    dataKey="누적절감액"
+                    dataKey="기존누적이자"
+                    stroke="#94a3b8"
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                  <Line
+                    yAxisId="left"
+                    type="monotone"
+                    dataKey="대환후누적이자"
                     stroke="#2563eb"
+                    strokeWidth={2}
+                    dot={false}
+                  />
+                  <Line
+                    yAxisId="right"
+                    type="monotone"
+                    dataKey="누적순절감액"
+                    stroke="#7c3aed"
                     strokeWidth={2.5}
-                    dot={{ r: 3.5 }}
+                    dot={{ r: 3 }}
                   />
                 </LineChart>
               </ResponsiveContainer>

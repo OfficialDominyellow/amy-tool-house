@@ -1,3 +1,5 @@
+export type RepaymentMethod = 'equal-payment' | 'equal-principal';
+
 export interface RefinanceInput {
   loanBalance: number; // 원
   remainingYears: number;
@@ -5,62 +7,124 @@ export interface RefinanceInput {
   newRate: number; // %
   prepaymentFeeRate: number; // %
   extraCost: number; // 원 (인지세 등)
+  repaymentMethod: RepaymentMethod;
 }
 
 export interface RefinanceChartPoint {
   month: number;
   label: string;
-  누적절감액: number;
+  기존누적이자: number;
+  대환후누적이자: number;
+  누적순절감액: number;
 }
 
 export interface RefinanceResult {
-  currentMonthlyPayment: number;
-  newMonthlyPayment: number;
-  monthlySavings: number;
+  currentFirstMonthPayment: number;
+  newFirstMonthPayment: number;
+  firstMonthSavings: number;
   initialSwitchCost: number;
-  breakEvenMonths: number | null; // null if newRate >= currentRate
+  breakEvenMonths: number | null;
   totalNetSavings: number;
   chartData: RefinanceChartPoint[];
 }
 
-function calcMonthlyPayment(principal: number, annualRatePercent: number, months: number): number {
-  if (principal <= 0 || months <= 0) return 0;
-  if (annualRatePercent <= 0) return Math.round(principal / months);
+function simulateLoanSchedule(
+  principal: number,
+  annualRatePercent: number,
+  months: number,
+  method: RepaymentMethod
+): { firstMonthPayment: number; cumulativeInterest: number[] } {
+  if (principal <= 0 || months <= 0) {
+    return { firstMonthPayment: 0, cumulativeInterest: [0] };
+  }
+
   const r = annualRatePercent / 100 / 12;
-  const factor = Math.pow(1 + r, months);
-  return Math.round((principal * r * factor) / (factor - 1));
+  const cumulativeInterest: number[] = [0];
+  let remaining = principal;
+  let totalInterest = 0;
+  let firstMonthPayment = 0;
+
+  if (method === 'equal-payment') {
+    const payment =
+      r <= 0
+        ? principal / months
+        : (principal * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+    firstMonthPayment = Math.round(payment);
+
+    for (let m = 1; m <= months; m++) {
+      const interest = remaining * r;
+      const principalPaid = payment - interest;
+      remaining = Math.max(0, remaining - principalPaid);
+      totalInterest += interest;
+      cumulativeInterest.push(Math.round(totalInterest));
+    }
+  } else {
+    const monthlyPrincipal = principal / months;
+    for (let m = 1; m <= months; m++) {
+      const interest = remaining * r;
+      if (m === 1) {
+        firstMonthPayment = Math.round(monthlyPrincipal + interest);
+      }
+      remaining = Math.max(0, remaining - monthlyPrincipal);
+      totalInterest += interest;
+      cumulativeInterest.push(Math.round(totalInterest));
+    }
+  }
+
+  return { firstMonthPayment, cumulativeInterest };
 }
 
 export function calculateRefinance(input: RefinanceInput): RefinanceResult {
   const months = Math.max(1, Math.round(input.remainingYears * 12));
-  const currentMonthlyPayment = calcMonthlyPayment(input.loanBalance, input.currentRate, months);
-  const newMonthlyPayment = calcMonthlyPayment(input.loanBalance, input.newRate, months);
+  const before = simulateLoanSchedule(
+    input.loanBalance,
+    input.currentRate,
+    months,
+    input.repaymentMethod
+  );
+  const after = simulateLoanSchedule(
+    input.loanBalance,
+    input.newRate,
+    months,
+    input.repaymentMethod
+  );
 
-  const monthlySavings = currentMonthlyPayment - newMonthlyPayment;
   const prepaymentFee = Math.round(input.loanBalance * (input.prepaymentFeeRate / 100));
   const initialSwitchCost = prepaymentFee + input.extraCost;
 
-  const breakEvenMonths =
-    monthlySavings > 0 ? Math.ceil(initialSwitchCost / monthlySavings) : null;
+  let breakEvenMonths: number | null = null;
+  for (let m = 1; m <= months; m++) {
+    const netSavingsAtM =
+      before.cumulativeInterest[m] - after.cumulativeInterest[m] - initialSwitchCost;
+    if (netSavingsAtM >= 0) {
+      breakEvenMonths = m;
+      break;
+    }
+  }
 
-  const totalNetSavings = monthlySavings * months - initialSwitchCost;
+  const totalNetSavings =
+    before.cumulativeInterest[months] - after.cumulativeInterest[months] - initialSwitchCost;
 
   const chartData: RefinanceChartPoint[] = [];
   const maxChartMonths = Math.min(months, 60);
   const step = Math.max(1, Math.floor(maxChartMonths / 10));
 
   for (let m = 0; m <= maxChartMonths; m += step) {
+    const beforeInt = before.cumulativeInterest[m];
+    const afterInt = after.cumulativeInterest[m];
     chartData.push({
       month: m,
       label: m === 0 ? '시작' : `${m}개월`,
-      누적절감액: monthlySavings * m - initialSwitchCost,
+      기존누적이자: beforeInt,
+      대환후누적이자: afterInt,
+      누적순절감액: beforeInt - afterInt - initialSwitchCost,
     });
   }
 
   return {
-    currentMonthlyPayment,
-    newMonthlyPayment,
-    monthlySavings,
+    currentFirstMonthPayment: before.firstMonthPayment,
+    newFirstMonthPayment: after.firstMonthPayment,
+    firstMonthSavings: before.firstMonthPayment - after.firstMonthPayment,
     initialSwitchCost,
     breakEvenMonths,
     totalNetSavings,
