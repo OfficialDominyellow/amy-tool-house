@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Building2, Calculator, Clock, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, Building2, Calculator, Clock, Heart, Search, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ToolCategory, ToolDefinition, ToolId } from '@/types/tool';
@@ -26,6 +26,17 @@ const TOOLS: ToolDefinition[] = [
     categoryLabel: '부동산 매수',
     status: 'active',
     tags: ['취득세', '중개보수', '법무사 비용', '국민주택채권'],
+  },
+  {
+    id: 'family-counter',
+    title: '우리 가족 카운터',
+    subtitle: '생후 일수 · 결혼기념일 · 다가오는 기념일',
+    description:
+      '김희중 · 이슬 · 김선율 · 김태율 가족의 생후 일수와 사귄 날 · 결혼기념일, 그리고 1000일 · 1111일 · 2222일 등 다가오는 기념일을 보여줍니다.',
+    category: 'family',
+    categoryLabel: '가족',
+    status: 'active',
+    tags: ['가족', '기념일', 'D-Day'],
   },
   {
     id: 'tbd-placeholder',
@@ -98,6 +109,7 @@ export function DashboardPage({ onSelectTool }: DashboardPageProps) {
               [
                 { id: 'all', label: '전체' },
                 { id: 'real-estate', label: '부동산' },
+                { id: 'family', label: '가족' },
                 { id: 'upcoming', label: 'TBD' },
               ] as const
             ).map((cat) => (
@@ -135,6 +147,7 @@ export function DashboardPage({ onSelectTool }: DashboardPageProps) {
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
                     {tool.id === 'capital-gains-tax' && <Calculator className="h-5 w-5" />}
                     {tool.id === 'home-purchase-cost' && <Building2 className="h-5 w-5" />}
+                    {tool.id === 'family-counter' && <Heart className="h-5 w-5" />}
                     {tool.id === 'tbd-placeholder' && <Clock className="h-5 w-5 text-slate-400" />}
                   </div>
                   <Badge variant={isTbd ? 'muted' : 'default'}>{tool.categoryLabel}</Badge>
