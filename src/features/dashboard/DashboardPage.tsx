@@ -1,0 +1,182 @@
+import { useMemo, useState } from 'react';
+import { ArrowRight, Building2, Calculator, Clock, Search, Sparkles } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import type { ToolCategory, ToolDefinition, ToolId } from '@/types/tool';
+
+const TOOLS: ToolDefinition[] = [
+  {
+    id: 'capital-gains-tax',
+    title: '장기보유특별공제 반영 양도소득세 계산기',
+    subtitle: '양도세 · 비과세 · 법령 시나리오 비교',
+    description:
+      '1세대 1주택 비과세(12억원), 보유·거주기간별 장기보유특별공제, 다주택 중과 유예 및 개정안 시나리오별 예상 세액을 비교 계산합니다.',
+    category: 'real-estate',
+    categoryLabel: '부동산 세금',
+    status: 'active',
+    tags: ['양도소득세', '장기보유특별공제', '1세대 1주택', '법령 비교'],
+  },
+  {
+    id: 'home-purchase-cost',
+    title: '주택 매수 부대비용 계산기',
+    subtitle: '취득세 · 중개보수 · 등기 · 국민주택채권',
+    description:
+      '주택 매매가격과 보유 주택 수, 지역 조건에 따른 취득세, 지방교육세, 농어촌특별세, 중개보수, 법무사·채권 비용을 종합 산출합니다.',
+    category: 'real-estate',
+    categoryLabel: '부동산 매수',
+    status: 'active',
+    tags: ['취득세', '중개보수', '법무사 비용', '국민주택채권'],
+  },
+  {
+    id: 'tbd-placeholder',
+    title: '추가 도구 (TBD)',
+    subtitle: '확장 예정 모듈',
+    description:
+      '추후 필요한 생활·금융·생산성 계산기가 독립적인 모듈로 추가될 예정입니다.',
+    category: 'upcoming',
+    categoryLabel: '예정 (TBD)',
+    status: 'tbd',
+    tags: ['TBD'],
+  },
+];
+
+interface DashboardPageProps {
+  onSelectTool: (toolId: ToolId) => void;
+}
+
+export function DashboardPage({ onSelectTool }: DashboardPageProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | ToolCategory>('all');
+
+  const filteredTools = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return TOOLS.filter((tool) => {
+      const matchesCategory = selectedCategory === 'all' || tool.category === selectedCategory;
+      const matchesQuery =
+        !q ||
+        tool.title.toLowerCase().includes(q) ||
+        tool.description.toLowerCase().includes(q) ||
+        tool.tags.some((t) => t.toLowerCase().includes(q));
+      return matchesCategory && matchesQuery;
+    });
+  }, [searchQuery, selectedCategory]);
+
+  return (
+    <div className="space-y-8">
+      <section className="rounded-3xl border border-stone-200/90 bg-white p-6 sm:p-8 shadow-xs">
+        <div className="max-w-2xl space-y-3">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 border border-amber-200/80">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Personal Utility Toolbox</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">
+            일상에 필요한 계산을 한곳에서, Amy Tool House
+          </h1>
+          <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
+            복잡한 부동산 세금과 매수 부대비용을 법령 기준과 시나리오별로 차분하게 계산해 보세요.
+            모든 계산은 브라우저 안에서만 처리됩니다.
+          </p>
+        </div>
+
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="도구 이름, 키워드로 검색 (예: 양도세, 취득세)"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50/70 py-2.5 pl-10 pr-4 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: '전체' },
+                { id: 'real-estate', label: '부동산' },
+                { id: 'upcoming', label: 'TBD' },
+              ] as const
+            ).map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  selectedCategory === cat.id
+                    ? 'bg-stone-900 text-white'
+                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {filteredTools.map((tool) => {
+          const isTbd = tool.status === 'tbd';
+          return (
+            <Card
+              key={tool.id}
+              className={`flex flex-col justify-between ${
+                isTbd
+                  ? 'border-dashed bg-stone-50/60 opacity-80'
+                  : 'hover:border-stone-300 hover:shadow-sm'
+              }`}
+            >
+              <CardHeader>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-100 text-stone-700">
+                    {tool.id === 'capital-gains-tax' && <Calculator className="h-5 w-5" />}
+                    {tool.id === 'home-purchase-cost' && <Building2 className="h-5 w-5" />}
+                    {tool.id === 'tbd-placeholder' && <Clock className="h-5 w-5 text-stone-400" />}
+                  </div>
+                  <Badge variant={isTbd ? 'muted' : 'default'}>{tool.categoryLabel}</Badge>
+                </div>
+                <CardTitle className="text-base leading-snug">{tool.title}</CardTitle>
+                <CardDescription className="text-xs font-medium text-stone-500">
+                  {tool.subtitle}
+                </CardDescription>
+              </CardHeader>
+
+              <CardContent className="flex flex-1 flex-col justify-between gap-5">
+                <p className="text-sm text-stone-600 leading-relaxed">{tool.description}</p>
+
+                <div className="space-y-4">
+                  <div className="flex flex-wrap gap-1.5">
+                    {tool.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] text-stone-600"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  {isTbd ? (
+                    <div className="w-full rounded-xl border border-stone-200 bg-white/70 py-2.5 text-center text-xs font-medium text-stone-400">
+                      추후 확정 후 추가 예정
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onSelectTool(tool.id)}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800 transition-colors cursor-pointer"
+                    >
+                      <span>도구 열기</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </section>
+    </div>
+  );
+}

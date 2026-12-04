@@ -1,0 +1,19 @@
+import { useState } from 'react';
+import { CapitalGainsTaxCalculator } from '@/features/capital-gains-tax/components/CapitalGainsTaxCalculator';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { HomePurchaseCostCalculator } from '@/features/home-purchase-cost/components/HomePurchaseCostCalculator';
+import { MainLayout } from '@/layouts/MainLayout';
+import type { ToolId } from '@/types/tool';
+
+export function App() {
+  const [activeTool, setActiveTool] = useState<ToolId | null>(null);
+
+  return (
+    <MainLayout activeTool={activeTool} onNavigateHome={() => setActiveTool(null)}>
+      {activeTool === null && <DashboardPage onSelectTool={setActiveTool} />}
+      {activeTool === 'capital-gains-tax' && <CapitalGainsTaxCalculator />}
+      {activeTool === 'home-purchase-cost' && <HomePurchaseCostCalculator />}
+    </MainLayout>
+  );
+}
+export default App;
