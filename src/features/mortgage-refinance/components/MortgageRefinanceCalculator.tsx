@@ -34,6 +34,7 @@ const DEFAULT_INPUT: RefinanceInput = {
 
 export function MortgageRefinanceCalculator() {
   const [input, setInput] = useState<RefinanceInput>(DEFAULT_INPUT);
+  const [chartTab, setChartTab] = useState<'interest' | 'total' | 'monthly'>('interest');
   const result = useMemo(() => calculateRefinance(input), [input]);
 
   const updateManWon = (key: 'loanBalance' | 'extraCost', raw: string) => {
@@ -252,12 +253,39 @@ export function MortgageRefinanceCalculator() {
           </div>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
-                대환 전(Before) · 후(After) 누적이자 및 순절감액(Diff)
-              </CardTitle>
+            <CardHeader className="space-y-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle className="text-base">상환 시뮬레이션 비교</CardTitle>
+                <div className="flex items-center gap-1 rounded-full bg-slate-100 p-1 self-start sm:self-auto">
+                  {(
+                    [
+                      { id: 'interest', label: '누적 이자' },
+                      { id: 'total', label: '누적 원리금' },
+                      { id: 'monthly', label: '월 상환액' },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setChartTab(t.id)}
+                      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                        chartTab === t.id
+                          ? 'bg-white text-blue-600 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <CardDescription>
-                왼쪽 축: 누적이자(Before/After) · 오른쪽 축: 누적 순절감액(Diff)
+                {chartTab === 'interest' &&
+                  '왼쪽 축: 누적이자(Before/After) · 오른쪽 축: 누적 순절감액(Diff)'}
+                {chartTab === 'total' &&
+                  '왼쪽 축: 누적 원리금(Before/After) · 오른쪽 축: 누적 원리금 차이(Diff)'}
+                {chartTab === 'monthly' &&
+                  '원리금 포함 매달 실제로 나가는 월 상환액 비교'}
               </CardDescription>
             </CardHeader>
             <CardContent className="h-72">
@@ -271,42 +299,42 @@ export function MortgageRefinanceCalculator() {
                     tick={{ fontSize: 11 }}
                     width={52}
                   />
-                  <YAxis
-                    yAxisId="right"
-                    orientation="right"
-                    tickFormatter={(v: number) => `${Math.round(v / 10_000)}만`}
-                    tick={{ fontSize: 11 }}
-                    width={52}
-                  />
-                  <ReferenceLine yAxisId="right" y={0} stroke="#94a3b8" strokeDasharray="3 3" />
+                  {chartTab !== 'monthly' && (
+                    <YAxis
+                      yAxisId="right"
+                      orientation="right"
+                      tickFormatter={(v: number) => `${Math.round(v / 10_000)}만`}
+                      tick={{ fontSize: 11 }}
+                      width={52}
+                    />
+                  )}
+                  {chartTab !== 'monthly' && (
+                    <ReferenceLine yAxisId="right" y={0} stroke="#94a3b8" strokeDasharray="3 3" />
+                  )}
                   <Tooltip
                     formatter={(value, name) => [formatKRW(Number(value ?? 0)), String(name)]}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Line
-                    yAxisId="left"
-                    type="monotone"
-                    dataKey="기존누적이자"
-                    stroke="#94a3b8"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    yAxisId="left"
-                    type="monotone"
-                    dataKey="대환후누적이자"
-                    stroke="#2563eb"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    yAxisId="right"
-                    type="monotone"
-                    dataKey="누적순절감액"
-                    stroke="#7c3aed"
-                    strokeWidth={2.5}
-                    dot={{ r: 3 }}
-                  />
+                  {chartTab === 'interest' && (
+                    <>
+                      <Line yAxisId="left" type="monotone" dataKey="기존누적이자" stroke="#94a3b8" strokeWidth={2} dot={false} />
+                      <Line yAxisId="left" type="monotone" dataKey="대환후누적이자" stroke="#2563eb" strokeWidth={2} dot={false} />
+                      <Line yAxisId="right" type="monotone" dataKey="누적순절감액" stroke="#7c3aed" strokeWidth={2.5} dot={{ r: 3 }} />
+                    </>
+                  )}
+                  {chartTab === 'total' && (
+                    <>
+                      <Line yAxisId="left" type="monotone" dataKey="기존누적원리금" stroke="#94a3b8" strokeWidth={2} dot={false} />
+                      <Line yAxisId="left" type="monotone" dataKey="대환후누적원리금" stroke="#2563eb" strokeWidth={2} dot={false} />
+                      <Line yAxisId="right" type="monotone" dataKey="누적원리금차이" stroke="#7c3aed" strokeWidth={2.5} dot={{ r: 3 }} />
+                    </>
+                  )}
+                  {chartTab === 'monthly' && (
+                    <>
+                      <Line yAxisId="left" type="monotone" dataKey="기존월상환액" stroke="#94a3b8" strokeWidth={2.5} dot={{ r: 3 }} />
+                      <Line yAxisId="left" type="monotone" dataKey="대환후월상환액" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3 }} />
+                    </>
+                  )}
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>

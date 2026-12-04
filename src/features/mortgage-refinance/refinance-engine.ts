@@ -19,6 +19,11 @@ export interface RefinanceChartPoint {
   기존누적이자: number;
   대환후누적이자: number;
   누적순절감액: number;
+  기존누적원리금: number;
+  대환후누적원리금: number;
+  누적원리금차이: number;
+  기존월상환액: number;
+  대환후월상환액: number;
 }
 
 export interface RefinanceResult {
@@ -48,15 +53,28 @@ function simulateLoanSchedule(
   annualRatePercent: number,
   months: number,
   method: RepaymentMethod
-): { firstMonthPayment: number; cumulativeInterest: number[] } {
+): {
+  firstMonthPayment: number;
+  cumulativeInterest: number[];
+  cumulativeTotal: number[];
+  monthlyPayments: number[];
+} {
   if (principal <= 0 || months <= 0) {
-    return { firstMonthPayment: 0, cumulativeInterest: [0] };
+    return {
+      firstMonthPayment: 0,
+      cumulativeInterest: [0],
+      cumulativeTotal: [0],
+      monthlyPayments: [0],
+    };
   }
 
   const r = annualRatePercent / 100 / 12;
   const cumulativeInterest: number[] = [0];
+  const cumulativeTotal: number[] = [0];
+  const monthlyPayments: number[] = [0];
   let remaining = principal;
   let totalInterest = 0;
+  let totalPaid = 0;
   let firstMonthPayment = 0;
 
   if (method === 'equal-payment') {
@@ -71,22 +89,29 @@ function simulateLoanSchedule(
       const principalPaid = payment - interest;
       remaining = Math.max(0, remaining - principalPaid);
       totalInterest += interest;
+      totalPaid += payment;
       cumulativeInterest.push(Math.round(totalInterest));
+      cumulativeTotal.push(Math.round(totalPaid));
+      monthlyPayments.push(Math.round(payment));
     }
   } else {
     const monthlyPrincipal = principal / months;
     for (let m = 1; m <= months; m++) {
       const interest = remaining * r;
+      const payment = monthlyPrincipal + interest;
       if (m === 1) {
-        firstMonthPayment = Math.round(monthlyPrincipal + interest);
+        firstMonthPayment = Math.round(payment);
       }
       remaining = Math.max(0, remaining - monthlyPrincipal);
       totalInterest += interest;
+      totalPaid += payment;
       cumulativeInterest.push(Math.round(totalInterest));
+      cumulativeTotal.push(Math.round(totalPaid));
+      monthlyPayments.push(Math.round(payment));
     }
   }
 
-  return { firstMonthPayment, cumulativeInterest };
+  return { firstMonthPayment, cumulativeInterest, cumulativeTotal, monthlyPayments };
 }
 
 export function calculateRefinance(input: RefinanceInput): RefinanceResult {
@@ -132,12 +157,19 @@ export function calculateRefinance(input: RefinanceInput): RefinanceResult {
   for (let m = 0; m <= maxChartMonths; m += step) {
     const beforeInt = before.cumulativeInterest[m];
     const afterInt = after.cumulativeInterest[m];
+    const beforeTot = before.cumulativeTotal[m];
+    const afterTot = after.cumulativeTotal[m];
     chartData.push({
       month: m,
       label: m === 0 ? '시작' : `${m}개월`,
       기존누적이자: beforeInt,
       대환후누적이자: afterInt,
       누적순절감액: beforeInt - afterInt - initialSwitchCost,
+      기존누적원리금: beforeTot,
+      대환후누적원리금: afterTot,
+      누적원리금차이: beforeTot - afterTot - initialSwitchCost,
+      기존월상환액: before.monthlyPayments[m === 0 ? 1 : m] ?? before.firstMonthPayment,
+      대환후월상환액: after.monthlyPayments[m === 0 ? 1 : m] ?? after.firstMonthPayment,
     });
   }
 
