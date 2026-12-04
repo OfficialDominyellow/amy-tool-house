@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Building2, Calculator, Clock, Heart, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowLeftRight, Building2, Calculator, Clock, Heart, Scale, Search, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ToolCategory, ToolDefinition, ToolId } from '@/types/tool';
@@ -26,6 +26,28 @@ const TOOLS: ToolDefinition[] = [
     categoryLabel: '부동산 매수',
     status: 'active',
     tags: ['취득세', '중개보수', '법무사 비용', '국민주택채권'],
+  },
+  {
+    id: 'mortgage-refinance',
+    title: '주담대 갈아타기 손익분기점 계산기',
+    subtitle: '대환대출 · 중도상환수수료 · 손익분기점',
+    description:
+      '기존 대출과 새 금리, 중도상환수수료를 비교해 몇 개월 뒤부터 갈아타기가 이득인지 시뮬레이션합니다.',
+    category: 'real-estate',
+    categoryLabel: '부동산 금융',
+    status: 'active',
+    tags: ['주담대', '대환대출', '손익분기점'],
+  },
+  {
+    id: 'jeonse-vs-wolse',
+    title: '전세 vs 월세 실부담 비교기',
+    subtitle: '기회비용 · 대출이자 · 세액공제',
+    description:
+      '보증금의 기회비용과 전세대출 이자, 월세 세액공제를 반영해 실제 월 주거비 부담을 비교합니다.',
+    category: 'real-estate',
+    categoryLabel: '부동산 주거',
+    status: 'active',
+    tags: ['전세', '월세', '기회비용'],
   },
   {
     id: 'family-counter',
@@ -147,6 +169,8 @@ export function DashboardPage({ onSelectTool }: DashboardPageProps) {
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
                     {tool.id === 'capital-gains-tax' && <Calculator className="h-5 w-5" />}
                     {tool.id === 'home-purchase-cost' && <Building2 className="h-5 w-5" />}
+                    {tool.id === 'mortgage-refinance' && <ArrowLeftRight className="h-5 w-5" />}
+                    {tool.id === 'jeonse-vs-wolse' && <Scale className="h-5 w-5" />}
                     {tool.id === 'family-counter' && <Heart className="h-5 w-5" />}
                     {tool.id === 'tbd-placeholder' && <Clock className="h-5 w-5 text-slate-400" />}
                   </div>
