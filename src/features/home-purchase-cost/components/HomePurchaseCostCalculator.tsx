@@ -229,15 +229,15 @@ export function HomePurchaseCostCalculator() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Card className="bg-stone-900 text-white border-stone-900">
+            <Card className="bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white border-transparent shadow-sm">
               <CardHeader className="pb-2">
-                <CardDescription className="text-stone-300">총 매수 부대비용</CardDescription>
+                <CardDescription className="text-blue-100">총 매수 부대비용</CardDescription>
                 <CardTitle className="text-2xl text-white">
                   {formatKRW(result.totalAdditionalCost)}
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-xs text-stone-300">
+                <p className="text-xs text-blue-100">
                   매매가의{' '}
                   {input.purchasePrice > 0
                     ? ((result.totalAdditionalCost / input.purchasePrice) * 100).toFixed(2)
@@ -301,7 +301,7 @@ export function HomePurchaseCostCalculator() {
                     tick={{ fontSize: 12 }}
                   />
                   <Tooltip formatter={(value) => formatKRW(Number(value ?? 0))} />
-                  <Bar dataKey="금액" fill="#1c1917" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="금액" fill="#2563eb" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>

@@ -289,15 +289,15 @@ export function CapitalGainsTaxCalculator() {
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Card className="bg-stone-900 text-white border-stone-900">
+            <Card className="bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white border-transparent shadow-sm">
               <CardHeader className="pb-2">
-                <CardDescription className="text-stone-300">
+                <CardDescription className="text-blue-100">
                   예상 총 세액 (양도세+지방세)
                 </CardDescription>
                 <CardTitle className="text-2xl text-white">{formatKRW(result.totalTax)}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-xs text-stone-300">
+                <p className="text-xs text-blue-100">
                   보유 {result.holdingYears}년 · 공제율 {result.longTermDeductionRate}% · 세율{' '}
                   {result.taxRate}%
                 </p>
@@ -345,7 +345,7 @@ export function CapitalGainsTaxCalculator() {
                   <Line
                     type="monotone"
                     dataKey="양도소득세"
-                    stroke="#d97706"
+                    stroke="#2563eb"
                     strokeWidth={2.5}
                     dot={{ r: 4 }}
                     activeDot={{ r: 6 }}
@@ -353,7 +353,7 @@ export function CapitalGainsTaxCalculator() {
                   <Line
                     type="monotone"
                     dataKey="총세액"
-                    stroke="#1c1917"
+                    stroke="#7c3aed"
                     strokeWidth={2.5}
                     dot={{ r: 4 }}
                     activeDot={{ r: 6 }}

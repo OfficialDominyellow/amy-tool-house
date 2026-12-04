@@ -63,16 +63,19 @@ export function DashboardPage({ onSelectTool }: DashboardPageProps) {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-3xl border border-stone-200/90 bg-white p-6 sm:p-8 shadow-xs">
+      <section className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs">
         <div className="max-w-2xl space-y-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 border border-amber-200/80">
-            <Sparkles className="h-3.5 w-3.5" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 border border-blue-200/70">
+            <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
             <span>Personal Utility Toolbox</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">
-            일상에 필요한 계산을 한곳에서, Amy Tool House
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            일상에 필요한 계산을 한곳에서,{' '}
+            <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">
+              Amy Tool House
+            </span>
           </h1>
-          <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
             복잡한 부동산 세금과 매수 부대비용을 법령 기준과 시나리오별로 차분하게 계산해 보세요.
             모든 계산은 브라우저 안에서만 처리됩니다.
           </p>
@@ -102,10 +105,10 @@ export function DashboardPage({ onSelectTool }: DashboardPageProps) {
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   selectedCategory === cat.id
-                    ? 'bg-stone-900 text-white'
-                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
                 {cat.label}
@@ -129,10 +132,10 @@ export function DashboardPage({ onSelectTool }: DashboardPageProps) {
             >
               <CardHeader>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-100 text-stone-700">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
                     {tool.id === 'capital-gains-tax' && <Calculator className="h-5 w-5" />}
                     {tool.id === 'home-purchase-cost' && <Building2 className="h-5 w-5" />}
-                    {tool.id === 'tbd-placeholder' && <Clock className="h-5 w-5 text-stone-400" />}
+                    {tool.id === 'tbd-placeholder' && <Clock className="h-5 w-5 text-slate-400" />}
                   </div>
                   <Badge variant={isTbd ? 'muted' : 'default'}>{tool.categoryLabel}</Badge>
                 </div>
@@ -165,7 +168,7 @@ export function DashboardPage({ onSelectTool }: DashboardPageProps) {
                     <button
                       type="button"
                       onClick={() => onSelectTool(tool.id)}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800 transition-colors cursor-pointer"
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors cursor-pointer"
                     >
                       <span>도구 열기</span>
                       <ArrowRight className="h-4 w-4" />
