@@ -316,24 +316,28 @@ export function MortgageRefinanceCalculator() {
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   {chartTab === 'interest' && (
-                    <>
-                      <Line yAxisId="left" type="monotone" dataKey="기존누적이자" stroke="#94a3b8" strokeWidth={2} dot={false} />
-                      <Line yAxisId="left" type="monotone" dataKey="대환후누적이자" stroke="#2563eb" strokeWidth={2} dot={false} />
-                      <Line yAxisId="right" type="monotone" dataKey="누적순절감액" stroke="#7c3aed" strokeWidth={2.5} dot={{ r: 3 }} />
-                    </>
+                    <Line yAxisId="left" type="monotone" dataKey="기존누적이자" stroke="#94a3b8" strokeWidth={2} dot={false} />
+                  )}
+                  {chartTab === 'interest' && (
+                    <Line yAxisId="left" type="monotone" dataKey="대환후누적이자" stroke="#2563eb" strokeWidth={2} dot={false} />
+                  )}
+                  {chartTab === 'interest' && (
+                    <Line yAxisId="right" type="monotone" dataKey="누적순절감액" stroke="#7c3aed" strokeWidth={2.5} dot={{ r: 3 }} />
                   )}
                   {chartTab === 'total' && (
-                    <>
-                      <Line yAxisId="left" type="monotone" dataKey="기존누적원리금" stroke="#94a3b8" strokeWidth={2} dot={false} />
-                      <Line yAxisId="left" type="monotone" dataKey="대환후누적원리금" stroke="#2563eb" strokeWidth={2} dot={false} />
-                      <Line yAxisId="right" type="monotone" dataKey="누적원리금차이" stroke="#7c3aed" strokeWidth={2.5} dot={{ r: 3 }} />
-                    </>
+                    <Line yAxisId="left" type="monotone" dataKey="기존누적원리금" stroke="#94a3b8" strokeWidth={2} dot={false} />
+                  )}
+                  {chartTab === 'total' && (
+                    <Line yAxisId="left" type="monotone" dataKey="대환후누적원리금" stroke="#2563eb" strokeWidth={2} dot={false} />
+                  )}
+                  {chartTab === 'total' && (
+                    <Line yAxisId="right" type="monotone" dataKey="누적원리금차이" stroke="#7c3aed" strokeWidth={2.5} dot={{ r: 3 }} />
                   )}
                   {chartTab === 'monthly' && (
-                    <>
-                      <Line yAxisId="left" type="monotone" dataKey="기존월상환액" stroke="#94a3b8" strokeWidth={2.5} dot={{ r: 3 }} />
-                      <Line yAxisId="left" type="monotone" dataKey="대환후월상환액" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3 }} />
-                    </>
+                    <Line yAxisId="left" type="monotone" dataKey="기존월상환액" stroke="#94a3b8" strokeWidth={2.5} dot={{ r: 3 }} />
+                  )}
+                  {chartTab === 'monthly' && (
+                    <Line yAxisId="left" type="monotone" dataKey="대환후월상환액" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3 }} />
                   )}
                 </LineChart>
               </ResponsiveContainer>
