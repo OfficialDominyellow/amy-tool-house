@@ -126,6 +126,7 @@ export function JeonseVsWolseCalculator() {
                   onChange={(e) => updateManWon('wolseDeposit', e.target.value)}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base sm:text-sm focus:border-blue-400 focus:outline-none"
                 />
+                <span className="text-[11px] font-medium text-blue-600">{formatManWon(input.wolseDeposit)}</span>
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700">월세 (만원)</label>
@@ -136,6 +137,7 @@ export function JeonseVsWolseCalculator() {
                   onChange={(e) => updateManWon('monthlyRent', e.target.value)}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base sm:text-sm focus:border-blue-400 focus:outline-none"
                 />
+                <span className="text-[11px] font-medium text-blue-600">{formatManWon(input.monthlyRent)}</span>
               </div>
             </div>
 
